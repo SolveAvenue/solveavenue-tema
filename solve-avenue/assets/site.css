@@ -54,6 +54,7 @@ main small{margin:0}
 button,input,select,textarea,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--soft);border-radius:7px;min-height:46px;padding:9px 14px;accent-color:var(--c)}
 button,.btn{cursor:pointer;font-weight:600;text-decoration:none}button:hover,.btn:hover{background:var(--panel)}button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 button.go{background:var(--go);color:var(--goi);border-color:var(--go);margin-top:14px;padding-inline:20px}
+.row button.go{margin-top:0}
 input,select,textarea{width:100%;margin-top:5px;display:block}label,.lab{display:block;font-weight:600;font-size:16px;margin:14px 0 0}::placeholder{color:inherit;opacity:.65}
 label.c{display:flex;gap:10px;align-items:center;font-weight:400}label.c input{width:22px;min-height:22px;margin:0;flex:none}
 :focus-visible{outline:3px solid var(--calm1);outline-offset:3px}small{font-size:15px;color:var(--soft);display:block;margin-top:8px}

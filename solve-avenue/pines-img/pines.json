@@ -1,0 +1,42 @@
+[
+ {
+  "id": "es-clavo",
+  "tablero": "cuadros-y-decoracion",
+  "fecha": "2027-01-04T19:00:00+01:00",
+  "ruta": "/es/altura-para-colgar-cuadros/",
+  "titulo": "Colgar cuadros sin un agujero de más",
+  "texto": "Pon las medidas de la pared y de los cuadros y verás a qué altura y a qué distancia va cada clavo."
+ },
+ {
+  "id": "en-stairs",
+  "tablero": "picture-hanging-ideas",
+  "fecha": "2027-01-04T17:00:00+01:00",
+  "ruta": "/stairway-gallery-wall-calculator/",
+  "titulo": "Stair frames, perfectly lined up",
+  "texto": "Enter your steps and frames. See which step each frame goes over and how high the nail goes above it. Free."
+ },
+ {
+  "id": "en-tv",
+  "tablero": "home-height-guide",
+  "fecha": "2027-01-05T17:00:00+01:00",
+  "ruta": "/how-high-to-mount-tv-mirror-hooks-lamp/",
+  "titulo": "Is your TV mounted too high?",
+  "texto": "Enter your seated eye height and TV size to get the height from the floor and where the bracket goes. Also for mirrors, hooks and lamps."
+ },
+ {
+  "id": "es-bancal",
+  "tablero": "huerto-en-casa",
+  "fecha": "2027-01-06T19:00:00+01:00",
+  "ruta": "/es/plano-huerto-en-bancal/",
+  "titulo": "¿Qué cabe en tu bancal?",
+  "texto": "Parte de un plano hecho o toca los cuadros para diseñar tu bancal de 120 × 240 cm, 120 × 120 u otra medida. Verás cuántas plantas comprar."
+ },
+ {
+  "id": "en-lawn",
+  "tablero": "lawn-care-tips",
+  "fecha": "2027-01-06T17:00:00+01:00",
+  "ruta": "/how-long-to-water-lawn/",
+  "titulo": "Are you drowning your lawn?",
+  "texto": "Do the tuna can test, enter the water in each can and see how many minutes to water and on how many days."
+ }
+]

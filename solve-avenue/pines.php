@@ -26,48 +26,70 @@ add_action( 'init', function () {
 	add_feed( 'pines', 'sa_pines_feed' );
 } );
 
-/** Los pines que venían sin publicar al estrenar la lista. Se importan una sola vez. */
-add_action( 'admin_init', function () {
-	if ( get_option( 'sa_pines_seeded' ) || wp_doing_ajax() || ! current_user_can( 'upload_files' ) ) {
+/**
+ * Pines nuevos: se añaden a pines-img/pines.json (id, tablero, fecha, ruta, titulo, texto)
+ * junto a pines-img/<id>.jpg. Se importan solos en la primera visita tras actualizar el tema.
+ * Cada id se importa una sola vez, aunque luego se borre la imagen.
+ */
+add_action( 'init', 'sa_pines_import', 20 );
+function sa_pines_import() {
+	$list = __DIR__ . '/pines-img/pines.json';
+	if ( ! is_readable( $list ) ) {
 		return;
 	}
-	$seed = array(
-		array( 'es-clavo', 'cuadros-y-decoracion', '2027-01-04T19:00:00+01:00', '/es/altura-para-colgar-cuadros/', 'Colgar cuadros sin un agujero de más', 'Pon las medidas de la pared y de los cuadros y verás a qué altura y a qué distancia va cada clavo.' ),
-		array( 'en-stairs', 'picture-hanging-ideas', '2027-01-04T17:00:00+01:00', '/stairway-gallery-wall-calculator/', 'Stair frames, perfectly lined up', 'Enter your steps and frames. See which step each frame goes over and how high the nail goes above it. Free.' ),
-		array( 'en-tv', 'home-height-guide', '2027-01-05T17:00:00+01:00', '/how-high-to-mount-tv-mirror-hooks-lamp/', 'Is your TV mounted too high?', 'Enter your seated eye height and TV size to get the height from the floor and where the bracket goes. Also for mirrors, hooks and lamps.' ),
-		array( 'es-bancal', 'huerto-en-casa', '2027-01-06T19:00:00+01:00', '/es/plano-huerto-en-bancal/', '¿Qué cabe en tu bancal?', 'Parte de un plano hecho o toca los cuadros para diseñar tu bancal de 120 × 240 cm, 120 × 120 u otra medida. Verás cuántas plantas comprar.' ),
-		array( 'en-lawn', 'lawn-care-tips', '2027-01-06T17:00:00+01:00', '/how-long-to-water-lawn/', 'Are you drowning your lawn?', 'Do the tuna can test, enter the water in each can and see how many minutes to water and on how many days.' ),
-	);
+	$hash = md5_file( $list );
+	if ( get_option( 'sa_pines_hash' ) === $hash ) {
+		return;
+	}
+	// Candado: dos visitas a la vez no deben importar lo mismo.
+	$lock = (int) get_option( 'sa_pines_lock' );
+	if ( $lock && time() - $lock < 300 ) {
+		return;
+	}
+	delete_option( 'sa_pines_lock' );
+	if ( ! add_option( 'sa_pines_lock', time(), '', false ) ) {
+		return;
+	}
 	require_once ABSPATH . 'wp-admin/includes/image.php';
+	$seen = (array) get_option( 'sa_pines_ids', array() );
 	$done = true;
-	foreach ( $seed as $p ) {
-		list( $id, $board, $date, $path, $title, $text ) = $p;
-		if ( get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'meta_key' => 'sa_pin_id', 'meta_value' => $id, 'fields' => 'ids' ) ) ) {
+	foreach ( (array) json_decode( file_get_contents( $list ), true ) as $p ) {
+		$id = sanitize_key( $p['id'] ?? '' );
+		if ( ! $id || in_array( $id, $seen, true ) ) {
 			continue;
 		}
-		$src = __DIR__ . '/pines-img/' . $id . '.jpg';
-		$up  = is_readable( $src ) ? wp_upload_bits( 'pin-' . $id . '.jpg', null, file_get_contents( $src ) ) : array( 'error' => 'missing' );
-		if ( ! empty( $up['error'] ) ) {
-			$done = false;
-			continue;
+		if ( ! get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'meta_key' => 'sa_pin_id', 'meta_value' => $id, 'fields' => 'ids' ) ) ) {
+			$src = __DIR__ . '/pines-img/' . $id . '.jpg';
+			$up  = is_readable( $src ) ? wp_upload_bits( 'pin-' . $id . '.jpg', null, file_get_contents( $src ) ) : array( 'error' => 'missing' );
+			if ( ! empty( $up['error'] ) ) {
+				$done = false;
+				continue;
+			}
+			$att = wp_insert_attachment( array(
+				'post_title'     => $p['titulo'],
+				'post_excerpt'   => $p['texto'],
+				'post_mime_type' => 'image/jpeg',
+				'meta_input'     => array(
+					'sa_pin_id'    => $id,
+					'sa_pin_board' => $p['tablero'],
+					'sa_pin_date'  => $p['fecha'],
+					'sa_pin_link'  => home_url( $p['ruta'] ) . '?utm_source=pinterest&utm_medium=social',
+				),
+			), $up['file'] );
+			if ( ! $att ) {
+				$done = false;
+				continue;
+			}
+			wp_update_attachment_metadata( $att, wp_generate_attachment_metadata( $att, $up['file'] ) );
 		}
-		$att = wp_insert_attachment( array(
-			'post_title'     => $title,
-			'post_excerpt'   => $text,
-			'post_mime_type' => 'image/jpeg',
-			'meta_input'     => array(
-				'sa_pin_id'    => $id,
-				'sa_pin_board' => $board,
-				'sa_pin_date'  => $date,
-				'sa_pin_link'  => home_url( $path ) . '?utm_source=pinterest&utm_medium=social',
-			),
-		), $up['file'] );
-		wp_update_attachment_metadata( $att, wp_generate_attachment_metadata( $att, $up['file'] ) );
+		$seen[] = $id;
 	}
+	update_option( 'sa_pines_ids', $seen, false );
 	if ( $done ) {
-		update_option( 'sa_pines_seeded', 1 );
+		update_option( 'sa_pines_hash', $hash );
 	}
-} );
+	delete_option( 'sa_pines_lock' );
+}
 
 /** Pines ya liberados: como mucho dos al día (hora de Madrid); los que sobran pasan al día siguiente. */
 function sa_pines_due() {
