@@ -27,7 +27,7 @@ if(typeof document!='undefined'){const shut=e=>document.querySelectorAll('.menu[
 // Pone en marcha lo interactivo de la página que haya en pantalla.
 SV.start=(l,href)=>{SV.href=href;SV.answerOff?.();const tool=document.getElementById('tool');if(tool)SV.mount[tool.dataset.tool](tool,l);
 if(SV.startFeats)SV.startFeats(l);
-SV.fold();if(tool)SV.answer(tool,l);
+SV.fold();if(tool){SV.answer(tool,l);SV.shareBox(tool,l)}
 const q=document.getElementById('q');if(!q)return;const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),stop=new Set('que como para por con una uno los las del no puedo estoy esto tengo necesito quiero me mi en el la un de es se si al hay hacer the and how what for can does with do is it my am to in of cant not dont need want have this feeling feel'.split(' '));let hits=[];
 q.oninput=()=>{const w=norm(q.value).split(/[^a-z0-9]+/).filter(x=>x.length>1&&!stop.has(x));
 const sc=SV.all(l).map(i=>{const t=SV.t[l][i],ti=norm(t.h1+' '+t.r).split(/[^a-z0-9]+/),bag=[...norm(t.kw).split(' '),...ti];return[i,w.reduce((a,x)=>a+(ti.includes(x)?3:bag.includes(x)?2:x.length>2&&bag.some(b=>b.startsWith(x)||(b.length>3&&x.startsWith(b)&&x.length-b.length<3))?1:0),0)]});
@@ -42,3 +42,25 @@ SV.answer=(tool,l)=>{const b=document.createElement('button');b.type='button';b.
 const big=()=>tool.querySelector('.big'),show=()=>{const r=big(),q=r?.getBoundingClientRect(),t=tool.getBoundingClientRect();b.hidden=!(on&&q&&q.height&&(q.top>innerHeight-60||q.bottom<0)&&t.bottom>120&&t.top<innerHeight);if(!b.hidden){b.innerHTML=`<span></span><small>${l=='es'?'Ver':'See'}</small>`;b.firstChild.textContent=r.textContent}},touch=()=>{on=true;requestAnimationFrame(show)};
 b.onclick=()=>big()?.scrollIntoView({behavior:'smooth',block:'center'});tool.addEventListener('input',touch);tool.addEventListener('change',touch);addEventListener('scroll',show,{passive:true});
 SV.answerOff=()=>{b.remove();removeEventListener('scroll',show);SV.answerOff=null}};
+
+// Debajo de tres calculadoras: copiar o compartir el resultado con sus medidas, y el código para ponerla en otra web.
+SV.shareIds=['cuadros','bancal','pareja'];
+SV.shareText=tool=>{const t=e=>{if(!e)return'';if(e.nodeType==3)return e.textContent.replace(/\s+/g,' ').trim();const c=e.cloneNode(true);c.querySelectorAll('[aria-hidden],i,svg').forEach(n=>n.remove());c.querySelectorAll('br').forEach(n=>n.replaceWith('\n'));return c.textContent.replace(/[^\S\n]+/g,' ').trim()},data=[],seen=new Set();
+tool.querySelectorAll('input,select,[aria-pressed=true]').forEach(e=>{if(!e.offsetParent&&e.type!='checkbox')return;
+if(e.matches('[aria-pressed]')){const q=e.closest('.row')?.previousElementSibling;data.push((q?.matches('.lab')?t(q)+': ':'')+t(e));return}
+if(e.type=='checkbox'){if(e.checked)data.push(t(e.closest('label')));return}
+const lab=e.closest('label'),name=lab?t([...lab.childNodes].find(n=>n.nodeType==3&&n.textContent.trim())):'',v=e.tagName=='SELECT'?t(e.selectedOptions[0]):e.value.trim();
+if(v){const line=(name||e.getAttribute('aria-label')||'')+(name||e.getAttribute('aria-label')?': ':'')+v;data.push(line)}});
+const res=[...tool.querySelectorAll('.res>p,.res table tr')].map(e=>e.matches('tr')?[...e.cells].map(t).join(' | '):t(e)).filter(x=>x&&!seen.has(x)&&seen.add(x));
+return res.length?[...res,'',...data].join('\n'):''};
+SV.shareBox=(tool,l)=>{const id=tool.dataset.tool;if(!SV.shareIds.includes(id))return;const E=l=='es',url=location.origin+location.pathname,
+x=E?{s:'Compartir con medidas',c:'Copiar con medidas y enlace',ok:'Copiado',t:'Pon esta calculadora en tu web',p:'Copia este código y pégalo en tu página. Es gratis y no lleva anuncios.',b:'Copiar el código'}
+:{s:'Share with measurements',c:'Copy with measurements and link',ok:'Copied',t:'Put this calculator on your site',p:'Copy this code and paste it into your page. It is free and has no ads.',b:'Copy the code'};
+const box=document.createElement('div');box.className='share';
+box.innerHTML=`<div class="row"><button type="button" data-share="${navigator.share?'s':'c'}">${navigator.share?x.s:x.c}</button></div>`;
+if(!SV.embed){const code=`<iframe src="${url}?embed=1" title="${SV.t[l][id].n} | ${SV.brand}" width="100%" height="${{cuadros:1000,bancal:1100,pareja:1500}[id]}" style="border:1px solid #ddd;border-radius:12px" loading="lazy"></iframe>\n<p><a href="${location.origin}/" rel="nofollow">${SV.brand}</a></p>`;
+box.innerHTML+=SV.h.extra(x.t,`<p>${x.p}</p><textarea readonly rows="5" aria-label="${x.t}">${SV.h.esc(code)}</textarea><button type="button" data-share="e">${x.b}</button>`)}
+tool.after(box);
+box.onclick=e=>{const b=e.target.closest('[data-share]');if(!b)return;const k=b.dataset.share;if(k=='e')return SV.h.copy(box.querySelector('textarea').value,b,x.ok);
+const text=SV.shareText(tool);if(!text)return;const all=`${SV.t[l][id].n}\n${text}\n\n${url}`;
+if(k=='s')navigator.share({text:all}).catch(()=>{});else SV.h.copy(all,b,x.ok)}};

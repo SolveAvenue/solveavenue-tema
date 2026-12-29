@@ -938,4 +938,37 @@ add_filter(
 	99
 );
 
+// Versión para insertar en otras webs (?embed=1): solo la calculadora, sin menú, anuncios ni Analytics.
+add_action(
+	'template_redirect',
+	function () {
+		if ( ! isset( $_GET['embed'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+		$key = sa_current_key();
+		$id  = $key ? substr( $key, 3 ) : '';
+		if ( ! in_array( $id, array( 'cuadros', 'bancal', 'pareja' ), true ) ) {
+			return;
+		}
+		$dir   = get_template_directory_uri() . '/assets/';
+		$lang  = sa_lang();
+		$files = array_merge( array( 'content', 'topics', 'icons', 'estate', 'render', 'base' ), sa_json( 'scripts' )[ $id ] ?? array() );
+		$urls  = array();
+		foreach ( array_keys( sa_json( 'manifest' ) ) as $k ) {
+			$urls[ $k ] = sa_url( $k );
+		}
+		$css = str_replace( 'url(fonts/', 'url(' . $dir . 'fonts/', file_get_contents( get_template_directory() . '/assets/site.css' ) ); // phpcs:ignore
+		header( 'X-Robots-Tag: noindex' );
+		echo '<!DOCTYPE html><html lang="' . esc_attr( $lang ) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">';
+		echo '<title>' . esc_html( get_the_title() ) . '</title><link rel="canonical" href="' . esc_url( get_permalink() ) . '"><base target="_blank"><style>' . $css . '</style></head>'; // phpcs:ignore
+		echo '<body><main class="embed"><section id="tool" class="tool" data-tool="' . esc_attr( $id ) . '"></section><p class="credit"><a href="' . esc_url( get_permalink() ) . '">Solve Avenue</a></p></main>';
+		foreach ( $files as $f ) {
+			echo '<script src="' . esc_url( $dir . $f . '.js?ver=' . sa_version() ) . '"></script>'; // phpcs:ignore
+		}
+		echo '<script>SV.embed=true;SV.root=' . wp_json_encode( $dir ) . ';document.querySelector("main").classList.add(SV.houseOf(' . wp_json_encode( $id ) . '));(function(u){SV.start(' . wp_json_encode( $lang ) . ',function(i,l){return u[(l||' . wp_json_encode( $lang ) . ')+"-"+(i||"home")]})})(' . wp_json_encode( $urls ) . ');</script></body></html>'; // phpcs:ignore
+		exit;
+	},
+	2
+);
+
 require get_template_directory() . '/pines.php';

@@ -73,6 +73,6 @@ el.oninput=e=>{const k={dw:'w',db:'b',dn:'n',df:'f',da:'a',dz:'z'}[e.target.id],
 el.onclick=e=>{const d=e.target.dataset;if(d?.m){s.m=d.m;paint()}if(d?.jd){s.d=d.jd;press(el,'jd',e.target);out()}};paint()};
 
 // ---------- respirar, desahogo, carta y aquí: la web de ánimo, incrustada ----------
-const calm=id=>(el,lang)=>{const f=document.createElement('iframe');f.name=lang;f.title=SV.t[lang][id].h1;f.src=SV.root+'animo/index.html?v=2.3.7#'+id;f.className='calm';el.replaceChildren(f)};
+const calm=id=>(el,lang)=>{const f=document.createElement('iframe');f.name=lang;f.title=SV.t[lang][id].h1;f.src=SV.root+'animo/index.html?v=2.3.8#'+id;f.className='calm';el.replaceChildren(f)};
 for(const k of['respirar','desahogo','carta','aqui'])M[k]=calm(k);
 }
